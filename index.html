@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="htmlTag">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sook Mall | سوق مول</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --main-blue: #131921; --main-orange: #febd69; 
+            --bg-gray: #eaeded; --price-red: #B12704; --buy-yellow: #ffd814; 
+        }
+        
+        body { font-family: 'Cairo', 'Poppins', sans-serif; background-color: var(--bg-gray); margin: 0; padding: 0; transition: all 0.3s; }
+
+        /* الهيدر */
+        header { background-color: var(--main-blue); color: white; padding: 15px 5%; position: sticky; top: 0; z-index: 1000; }
+        .header-content { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; }
+        .logo { font-size: 26px; font-weight: bold; color: var(--main-orange); text-decoration: none; }
+        
+        .nav-controls { display: flex; align-items: center; gap: 15px; flex-grow: 1; justify-content: flex-end; }
+        .search-container { flex-grow: 1; max-width: 500px; }
+        .search-container input { width: 100%; padding: 10px; border-radius: 5px; border: none; outline: none; }
+        
+        .lang-btn { background: #37475a; color: white; border: 1px solid #555; padding: 5px 12px; border-radius: 4px; cursor: pointer; font-family: inherit; }
+
+        /* قسم الإضافة */
+        .seller-section { background: white; margin: 20px 5%; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .input-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 15px; }
+        .input-group input { padding: 12px; border: 1px solid #ddd; border-radius: 5px; font-family: inherit; }
+        
+        /* الشبكة */
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; padding: 20px 5%; }
+        
+        @media (max-width: 600px) {
+            .products-grid { grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; }
+        }
+
+        .product-card { background: white; padding: 15px; border-radius: 8px; position: relative; display: flex; flex-direction: column; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .product-card img { width: 100%; height: 160px; object-fit: contain; margin-bottom: 10px; }
+        .delete-btn { position: absolute; top: 5px; left: 5px; background: #ff4d4d; color: white; border: none; border-radius: 50%; width: 25px; height: 25px; cursor: pointer; }
+        [dir="ltr"] .delete-btn { left: auto; right: 5px; }
+
+        .price { font-weight: bold; color: var(--price-red); font-size: 18px; margin: 10px 0; }
+        .buy-now { background: var(--buy-yellow); border: 1px solid #fcd200; padding: 10px; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%; font-family: inherit; }
+
+        /* المودال */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+        .modal-box { background: white; padding: 25px; border-radius: 10px; width: 100%; max-width: 350px; text-align: center; }
+        .modal-box input { width: 100%; padding: 12px; margin: 15px 0; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-content">
+        <a href="#" class="logo">Sook Mall</a>
+        <div class="search-container">
+            <input type="text" id="searchBar" onkeyup="search()">
+        </div>
+        <div class="nav-controls">
+            <button class="lang-btn" onclick="toggleLanguage()" id="langBtn">English</button>
+        </div>
+    </div>
+</header>
+
+<section class="seller-section">
+    <h3 id="addTitle">أضف منتجك</h3>
+    <div class="input-group">
+        <input type="text" id="nameInp">
+        <input type="number" id="priceInp">
+        <input type="text" id="phoneInp">
+        <input type="text" id="imgInp">
+        <button class="buy-now" style="background:var(--main-orange); border:none" onclick="addProduct()" id="publishBtn">نشر</button>
+    </div>
+</section>
+
+<div class="products-grid" id="grid"></div>
+
+<div id="modal" class="modal">
+    <div class="modal-box">
+        <h4 id="confirmTitle">تأكيد الطلب</h4>
+        <input type="text" id="buyerName">
+        <button class="buy-now" onclick="confirmOrder()" id="waBtn">طلب عبر واتساب</button>
+        <p onclick="closeModal()" style="color:gray; cursor:pointer; margin-top:15px; font-size:14px" id="cancelBtn">إلغاء</p>
+    </div>
+</div>
+
+<script>
+    // قاموس اللغات
+    const i18n = {
+        ar: {
+            title: "Sook Mall | سوق مول",
+            search: "ابحث في المول...",
+            addTitle: "أضف منتجك للبيع",
+            name: "اسم المنتج",
+            price: "السعر",
+            phone: "رقم واتساب البائع",
+            img: "رابط الصورة (اختياري)",
+            publish: "نشر المنتج",
+            currency: "ريال",
+            buy: "شراء الآن",
+            confirm: "تأكيد الطلب",
+            buyerName: "اكتب اسمك هنا",
+            waText: "طلب عبر واتساب",
+            cancel: "إلغاء",
+            langLabel: "English",
+            msg: "أريد شراء"
+        },
+        en: {
+            title: "Sook Mall | Online Store",
+            search: "Search in mall...",
+            addTitle: "Add Your Product",
+            name: "Product Name",
+            price: "Price",
+            phone: "Seller WhatsApp",
+            img: "Image Link (Optional)",
+            publish: "Publish",
+            currency: "SAR",
+            buy: "Buy Now",
+            confirm: "Confirm Order",
+            buyerName: "Enter your name",
+            waText: "Order via WhatsApp",
+            cancel: "Cancel",
+            langLabel: "العربية",
+            msg: "I want to buy"
+        }
+    };
+
+    let currentLang = localStorage.getItem('lang') || 'ar';
+    let tempPhone = "", tempItem = "";
+
+    function updateUI() {
+        const lang = i18n[currentLang];
+        document.getElementById('htmlTag').dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+        document.getElementById('htmlTag').lang = currentLang;
+        
+        document.title = lang.title;
+        document.getElementById('searchBar').placeholder = lang.search;
+        document.getElementById('addTitle').innerText = lang.addTitle;
+        document.getElementById('nameInp').placeholder = lang.name;
+        document.getElementById('priceInp').placeholder = lang.price;
+        document.getElementById('phoneInp').placeholder = lang.phone;
+        document.getElementById('imgInp').placeholder = lang.img;
+        document.getElementById('publishBtn').innerText = lang.publish;
+        document.getElementById('langBtn').innerText = lang.langLabel;
+        document.getElementById('confirmTitle').innerText = lang.confirm;
+        document.getElementById('buyerName').placeholder = lang.buyerName;
+        document.getElementById('waBtn').innerText = lang.waText;
+        document.getElementById('cancelBtn').innerText = lang.cancel;
+
+        load(); // إعادة رندر المنتجات لتغيير العملة والأزرار
+    }
+
+    function toggleLanguage() {
+        currentLang = currentLang === 'ar' ? 'en' : 'ar';
+        localStorage.setItem('lang', currentLang);
+        updateUI();
+    }
+
+    function addProduct() {
+        const n = document.getElementById('nameInp').value, 
+              p = document.getElementById('priceInp').value, 
+              ph = document.getElementById('phoneInp').value, 
+              i = document.getElementById('imgInp').value || 'https://via.placeholder.com/150';
+        
+        if(n && p && ph) {
+            const product = { id: Date.now(), name: n, price: p, img: i, phone: ph };
+            let list = JSON.parse(localStorage.getItem('mall_items') || "[]");
+            list.unshift(product);
+            localStorage.setItem('mall_items', JSON.stringify(list));
+            load();
+            document.getElementById('nameInp').value = ""; document.getElementById('priceInp').value = "";
+        } else { alert(currentLang === 'ar' ? "أكمل البيانات" : "Please fill all fields"); }
+    }
+
+    function load() { render(JSON.parse(localStorage.getItem('mall_items') || "[]")); }
+
+    function render(data) {
+        const lang = i18n[currentLang];
+        document.getElementById('grid').innerHTML = data.map(item => `
+            <div class="product-card">
+                <button class="delete-btn" onclick="remove(${item.id})">×</button>
+                <img src="${item.img}" onerror="this.src='https://via.placeholder.com/150'">
+                <h4>${item.name}</h4>
+                <div class="price">${item.price} ${lang.currency}</div>
+                <button class="buy-now" onclick="openModal('${item.name}', '${item.phone}')">${lang.buy}</button>
+            </div>
+        `).join('');
+    }
+
+    function search() {
+        const txt = document.getElementById('searchBar').value.toLowerCase();
+        const list = JSON.parse(localStorage.getItem('mall_items') || "[]");
+        render(list.filter(i => i.name.toLowerCase().includes(txt)));
+    }
+
+    function remove(id) {
+        if(confirm(currentLang === 'ar' ? "حذف؟" : "Delete?")) {
+            let list = JSON.parse(localStorage.getItem('mall_items') || "[]");
+            localStorage.setItem('mall_items', JSON.stringify(list.filter(i => i.id !== id)));
+            load();
+        }
+    }
+
+    function openModal(name, phone) { tempItem = name; tempPhone = phone; document.getElementById('modal').style.display = 'flex'; }
+    function closeModal() { document.getElementById('modal').style.display = 'none'; }
+    
+    function confirmOrder() {
+        const b = document.getElementById('buyerName').value;
+        const lang = i18n[currentLang];
+        if(b) {
+            window.open(`https://wa.me/${tempPhone}?text=${encodeURIComponent(lang.msg + ' ' + tempItem + ' - ' + b)}`, '_blank');
+            closeModal();
+        }
+    }
+
+    // التشغيل الأول
+    updateUI();
+</script>
+</body>
+</html>
